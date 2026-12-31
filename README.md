@@ -9,7 +9,7 @@ Each post gets its own folder here, so you can check the numbers or rebuild the 
 
 | Folder | What it holds |
 | --- | --- |
-| [`posts/`](posts) | One folder per post: the question, the script, the summary data and the charts. No posts have been added yet. |
+| [`posts/`](posts) | One folder per post: the question, the script, the summary data and the charts. |
 | [`shared/`](shared) | Code every post uses. `style.py` sets the look of the charts and `sources.py` downloads the data. |
 | [`archive/2021/`](archive/2021) | The original code from 2021, kept as it was. |
 

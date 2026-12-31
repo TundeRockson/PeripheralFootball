@@ -29,3 +29,13 @@ def football_data(season, league="E0", refresh=False):
     url = f"https://www.football-data.co.uk/mmz4281/{code}/{league}.csv"
     path = fetch(url, f"football-data/{code}-{league}.csv", refresh)
     return pd.read_csv(path, encoding="utf-8-sig")
+
+
+def player_gameweeks(tag="data-2026-12-31", refresh=False):
+    """Every Premier League player and gameweek, from fpl-pipeline's published release.
+
+    The tag pins one release, so a chart can be rebuilt later. Match players on player_code.
+    xG is missing before gameweek 16 of 2022-23 but reads 0, so use 2023-24 onward.
+    """
+    url = f"https://github.com/TundeRockson/fpl-pipeline/releases/download/{tag}/player_gameweeks.parquet"
+    return pd.read_parquet(fetch(url, f"fpl-pipeline/{tag}/player_gameweeks.parquet", refresh))
