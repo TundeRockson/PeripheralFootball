@@ -1,0 +1,6 @@
+# Raw downloads. Never commit data taken from someone else's site.
+.cache/
+
+__pycache__/
+.venv/
+.DS_Store
