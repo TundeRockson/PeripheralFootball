@@ -15,6 +15,8 @@ xG is how often a shot like that goes in, from 0 to 1, added up over a player's 
 
 ![Overperformers cool off](charts/hot-finishers-cool-off.png)
 
+The same chart [with all 34 names](charts/all-34-named.png).
+
 ## Supporting finding
 
 Does everyone slow down after halfway, or only the overperformers? Take the 83 cases of a player with 5+ goals by halfway:

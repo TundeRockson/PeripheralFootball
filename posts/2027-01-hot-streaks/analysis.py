@@ -203,6 +203,12 @@ five = runs[runs.goals1 - runs.xg1 >= HOT]
 print(f"five-gameweek runs 2+ above xG: {len(five)} of {len(runs)}, {five.goals1.sum()} goals from {five.xg1.sum():.1f} xG, "
       f"then {five.goals2.sum()} from {five.xg2.sum():.1f} in the next five")
 
+# Semenyo joined Manchester City on 9 January 2026. His first league match for them was in gameweek 22.
+semenyo = past[(past.web_name == "Semenyo") & (past.season == "2025-26")]
+for club, t in (("Bournemouth", semenyo[semenyo.gameweek < 22]), ("Man City", semenyo[semenyo.gameweek >= 22])):
+    print(f"Semenyo at {club}: {t.goals.sum()} goals, {t.expected_goals.sum():.2f} xG, {t.minutes.sum()} minutes, "
+          f"xG per 90 {t.expected_goals.sum() / t.minutes.sum() * 90:.2f}")
+
 print("\nSIMPLE BASELINE: forecasting a hot starter's second-half goals")
 for label, col in [("repeat his goals per 90", "goals90_1"), ("repeat his xG per 90", "xg90_1")]:
     guess = group[col] * group.minutes2 / 90
@@ -263,6 +269,26 @@ ax.tick_params(length=0)
 style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
            f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {len(group)} hot starts (2+ goals above xG) from {len(start)}\n"
            f"player seasons. Midfielders and forwards with {MINUTES}+ first-half minutes. Penalties included.")
+
+# Chart 1 with every name, for a closer look.
+named = group.sort_values("over1").reset_index(drop=True)
+fig, ax = style.new_chart(f"All {len(group)} overperformers, before and after halfway", height_px=2500)
+ax.axvline(0, color=style.BLACK, lw=1)
+ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=2.5, zorder=1)
+ax.scatter(named.over1, named.index, s=45, color=style.GREY, zorder=2)
+ax.scatter(named.over2, named.index, s=50, color=style.RED, marker="D", zorder=3)
+top, last_row = named.iloc[-1], len(named) - 1
+ax.annotate("First half", (top.over1, last_row), (0, 9), textcoords="offset points", ha="center", fontsize=9)
+ax.annotate("Second half", (top.over2, last_row), (0, 9), textcoords="offset points", ha="center", fontsize=9, weight="bold")
+ax.set_yticks(named.index, [f"{r.web_name} {r.season[2:]}" for r in named.itertuples()], fontsize=9)
+ax.set_ylim(-0.8, last_row + 1.4)
+ax.set_xlabel("Goals above or below expected goals (xG)")
+ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}" if v else "0")
+ax.spines["left"].set_visible(False)
+ax.tick_params(length=0)
+style.save(fig, HERE / "charts/all-34-named.png",
+           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. Midfielders and forwards with {MINUTES}+\n"
+           f"first-half minutes who were 2+ goals above xG. Penalties included.")
 
 # Chart 2: players scoring a lot, split by whether their chances explain it.
 main = scorers.iloc[0]
