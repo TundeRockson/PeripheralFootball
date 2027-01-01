@@ -71,6 +71,9 @@ python posts/2027-01-hot-streaks/analysis.py
 
 It downloads the data, prints every number here, and rewrites `data/` and `charts/`.
 
+`interactive.py` then builds the clickable versions in [Datawrapper](https://www.datawrapper.de) for the post. It needs a
+`DATAWRAPPER_TOKEN` and updates the same three charts each time.
+
 ## The attack
 
 Every check is a row in [`data/checks.csv`](data/checks.csv). "Extra goals" means goals above xG, per player, in the second
