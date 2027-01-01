@@ -3,6 +3,7 @@
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -267,14 +268,15 @@ checks.to_csv(HERE / "data/checks.csv", index=False)
 scorers.to_csv(HERE / "data/scorers_checks.csv", index=False)
 
 # Chart 1: every hot starter, first half to second half.
-fig, ax = style.new_chart("Overperformers cool off after halfway", height_px=1640)
+fig, ax = style.new_chart("Overperformers cool off after halfway",
+                         "Goals above or below expected goals (xG). Each line is one player season.", height_px=1700)
 ax.axhline(0, color=style.BLACK, lw=1)
 for r in group.itertuples():
     ax.plot([0, 1], [r.over1, r.over2], color="#BDBDBD", lw=1, marker="o", ms=4, zorder=2)
 a, b = group.over1.mean(), group.over2.mean()
 ax.plot([0, 1], [a, b], color=style.RED, lw=4, marker="o", ms=11, zorder=5)
-ax.text(-0.04, a, f"Average\n{a:+.1f}", ha="right", va="center", weight="bold")
-ax.text(1.04, b, f"Average {b:+.1f}", va="center", weight="bold")
+ax.text(-0.04, a, f"Average\n{a:+.1f}", ha="right", va="center", weight="semibold")
+ax.text(1.04, b, f"Average {b:+.1f}", va="center", weight="semibold")
 for name, season in [("Semenyo", "2025-26"), ("Wood", "2024-25"), ("Mbeumo", "2024-25"), ("Solanke", "2023-24")]:
     y = group[(group.web_name == name) & (group.season == season)].over2.iloc[0]
     ax.text(1.04, y, f"{name} {season[2:]}", va="center", fontsize=9, color="#444444")
@@ -285,65 +287,81 @@ ax.yaxis.set_major_formatter(lambda v, _: f"{v:+.0f}" if v else "0")
 ax.spines["bottom"].set_visible(False)
 ax.tick_params(length=0)
 style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
-           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {len(group)} hot starts (2+ goals above xG) from {len(start)}\n"
+           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {len(group)} overperformers (2+ goals above xG) from {len(start)}\n"
            f"player seasons. Midfielders and forwards with {MINUTES}+ first-half minutes. Penalties included.")
 
-# Chart 1 with every name, for a closer look.
+# The main chart, with every name.
 named = group.sort_values("over1").reset_index(drop=True)
-fig, ax = style.new_chart(f"Of {len(group)} overperformers, only Semenyo did better later", height_px=2500)
-assert list(group[group.over2 > group.over1].web_name) == ["Semenyo"]  # the title says so
-ax.axvline(0, color=style.BLACK, lw=1)
-ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=2.5, zorder=1)
-ax.scatter(named.over1, named.index, s=45, color=style.GREY, zorder=2)
-ax.scatter(named.over2, named.index, s=50, color=style.RED, marker="D", zorder=3)
+up = named[named.over2 > named.over1]
+assert list(up.web_name) == ["Semenyo"]  # the title says so
+fig, ax = style.new_chart(f"Of {len(named)} overperformers, only Semenyo did better later",
+                          "Goals above or below expected goals (xG), before and after halfway", height_px=2700)
+ax.axhspan(up.index[0] - 0.5, up.index[0] + 0.5, color=style.PALE_RED, zorder=0)
+ax.axvline(0, color=style.BLACK, lw=1.2, zorder=1)
+ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=3, zorder=1)
+ax.scatter(named.over1, named.index, s=62, color="white", edgecolor=style.GREY, lw=1.8, zorder=2)
+ax.scatter(named.over2, named.index, s=74, color=style.RED, edgecolor="white", lw=0.8, zorder=3)
 top, last_row = named.iloc[-1], len(named) - 1
-ax.annotate("First half", (top.over1, last_row), (0, 9), textcoords="offset points", ha="center", fontsize=9)
-ax.annotate("Second half", (top.over2, last_row), (0, 9), textcoords="offset points", ha="center", fontsize=9, weight="bold")
-ax.set_yticks(named.index, [f"{r.web_name} {r.season[2:]}" for r in named.itertuples()], fontsize=9)
-ax.set_ylim(-0.8, last_row + 1.4)
-ax.set_xlabel("Goals above or below expected goals (xG)")
+ax.annotate("First half", (top.over1, last_row), (0, 11), textcoords="offset points", ha="center", color=style.NOTE)
+ax.annotate("Second half", (top.over2, last_row), (0, 11), textcoords="offset points", ha="center", color=style.RED,
+            weight="semibold")
+ax.annotate("Scored exactly what\nhis chances were worth", (0, last_row), (-8, 0), textcoords="offset points", ha="right",
+            va="center", fontsize=10, color=style.NOTE)
+ax.set_yticks(named.index, [f"{r.web_name}  {r.season[2:]}" for r in named.itertuples()], fontsize=11.5)
+ax.get_yticklabels()[up.index[0]].set_fontweight("semibold")
+ax.set_ylim(-0.8, last_row + 1.3)
 ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}" if v else "0")
-ax.spines["left"].set_visible(False)
-ax.tick_params(length=0)
+ax.grid(axis="x")
+ax.spines[["left", "bottom"]].set_visible(False)
 style.save(fig, HERE / "charts/all-34-named.png",
-           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. Midfielders and forwards with {MINUTES}+\n"
-           f"first-half minutes who were 2+ goals above xG. Penalties included.")
+           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. Midfielders and forwards with {MINUTES}+ first-half\n"
+           f"minutes who were 2+ goals above xG by halfway. Penalties included.")
 
 # Chart 2: players scoring a lot, split by whether their chances explain it.
 main = scorers.iloc[0]
-fig, ax = style.new_chart("Overperformers lose more of their scoring", height_px=1100)
-for key, color, width, label in [("rest", style.GREY, 3, "Everyone else"), ("above", style.RED, 4, "2+ goals above xG")]:
+fig, ax = style.new_chart("Overperformers lose more of their scoring",
+                          f"Goals per 90 minutes, for players with {GOALS}+ goals by halfway", height_px=1250)
+for key, color, label in [("rest", style.GREY, "Everyone else"), ("above", style.RED, "Overperformers")]:
     ends = [main[f"{key}_goals90_first"], main[f"{key}_goals90_second"]]
-    ax.plot([0, 1], ends, color=color, lw=width, marker="o", ms=10, zorder=3)
-    ax.text(-0.05, ends[0], f"{ends[0]:.2f}", ha="right", va="center", weight="bold")
-    ax.text(1.05, ends[1], f"{ends[1]:.2f}  {label} ({main[f'{key}_n']})", va="center")
-ax.set_xlim(-0.2, 1.75)
+    ax.plot([0, 1], ends, color=color, lw=5, marker="o", ms=13, mec="white", mew=1.5, solid_capstyle="round", zorder=3)
+    ax.text(-0.06, ends[0], f"{ends[0]:.2f}", ha="right", va="center", weight="semibold", fontsize=17, color=color)
+    ax.text(1.06, ends[1], f"{ends[1]:.2f}", va="center", weight="semibold", fontsize=17, color=color)
+    ax.text(1.27, ends[1], f"{label}\n{main[f'{key}_n']} player seasons", va="center", fontsize=12, linespacing=1.3)
+ax.set_xlim(-0.25, 1.75)
 ax.set_ylim(0, 0.6)
-ax.set_xticks([0, 1], ["First half of season", "Second half"])
-ax.set_ylabel("Goals per 90 minutes")
-ax.tick_params(length=0)
+ax.set_xticks([0, 1], ["First half", "Second half"], fontsize=13)
+ax.set_yticks([0, 0.2, 0.4, 0.6], ["0", "0.2", "0.4", "0.6"], color=style.NOTE)
+ax.grid(axis="y")
+ax.spines["left"].set_visible(False)
 style.save(fig, HERE / "charts/scorers-split.png",
-           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {main['above_n'] + main['rest_n']} player seasons. Midfielders and\n"
-           f"forwards with {GOALS}+ goals and {MINUTES}+ minutes in gameweeks 1 to {HALF}. Penalties included.")
+           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. Overperformers were 2+ goals above xG by halfway.\n"
+           f"Midfielders and forwards with {MINUTES}+ minutes in gameweeks 1 to {HALF}. Penalties included.")
 
 # Chart 3: who is hot now, and the pace their chances point to.
-live = live.sort_values("goals90_1")
-fig, ax = style.new_chart("Who is overperforming now", height_px=300 + 105 * max(len(live), 6))
-y = np.arange(len(live))
-ax.hlines(y, live.xg90_1, live.goals90_1, color=style.LIGHT_GREY, lw=3, zorder=1)
-ax.scatter(live.goals90_1, y, s=70, color=style.GREY, zorder=2)
-ax.scatter(live.xg90_1, y, s=80, color=style.RED, marker="D", zorder=3)
-top = live.iloc[-1]
-ax.annotate("Goals so far", (top.goals90_1, len(live) - 1), (10, 0), textcoords="offset points",
-            va="center", fontsize=9)
-ax.annotate("What his chances are worth", (top.xg90_1, len(live) - 1), (-10, 0), textcoords="offset points",
-            ha="right", va="center", fontsize=9, weight="bold")
-ax.set_yticks(y, live.web_name)
-ax.set_ylim(-0.6, len(live) - 0.5)
-ax.set_xlim(0, top.goals90_1 * 1.22)
-ax.set_xlabel("Per 90 minutes")
-ax.spines["left"].set_visible(False)
-ax.tick_params(length=0)
+live = live.sort_values("over1").reset_index(drop=True)
+first = live.iloc[-1]
+fig, ax = style.new_chart(f"{first.web_name} is scoring furthest above his chances",
+                          f"Goals and expected goals (xG) in {NOW}, through gameweek {last}",
+                          height_px=520 + 125 * max(len(live), 6))
+y = live.index
+ax.hlines(y, live.xg1, live.goals1, color=style.LIGHT_GREY, lw=4, zorder=1)
+ax.scatter(live.xg1, y, s=110, color="white", edgecolor=style.GREY, lw=2, zorder=2)
+ax.scatter(live.goals1, y, s=130, color=style.RED, edgecolor="white", lw=1, zorder=3)
+for r in live.itertuples():
+    ax.annotate(f"{r.xg1:.1f}", (r.xg1, r.Index), (-10, 0), textcoords="offset points", ha="right", va="center",
+                color=style.NOTE)
+    ax.annotate(f"{r.goals1:.0f}", (r.goals1, r.Index), (11, 0), textcoords="offset points", va="center",
+                weight="semibold", color=style.RED)
+ax.annotate("What his chances\nwere worth", (first.xg1, y[-1]), (0, 13), textcoords="offset points", ha="center",
+            color=style.NOTE, fontsize=11)
+ax.annotate("Goals", (first.goals1, y[-1]), (0, 13), textcoords="offset points", ha="center", color=style.RED,
+            weight="semibold", fontsize=11)
+ax.set_yticks(y, live.web_name, fontsize=13)
+ax.set_ylim(-0.6, len(live) - 0.1)
+ax.set_xlim(-1, live.goals1.max() * 1.1)
+ax.xaxis.set_major_locator(plt.MultipleLocator(5))
+ax.grid(axis="x")
+ax.spines[["left", "bottom"]].set_visible(False)
 style.save(fig, HERE / "charts/hot-now.png",
-           f"{SOURCE}, {NOW} through gameweek {last}. {len(live)} midfielders and forwards\n"
-           f"with {MINUTES}+ minutes who are 2+ goals above their xG. Penalties included.")
+           f"{SOURCE}, {NOW} through gameweek {last}. Midfielders and forwards with {MINUTES}+ minutes\n"
+           f"who are 2+ goals above xG. Penalties included.")
