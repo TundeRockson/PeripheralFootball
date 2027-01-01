@@ -49,15 +49,13 @@ for half, n in (("First half", 1), ("Second half", 2)):
         "Goals above xG": group[f"over{n}"], "row": group.row, "half": half, "player": group.web_name, "season": group.season,
         "goals1": group.goals1.astype(int), "xg1": group.xg1.round(1), "over1": group.over1.map(gap),
         "goals2": group.goals2.astype(int), "xg2": group.xg2.round(1), "over2": group.over2.map(gap)}))
-up = group[group.over2 > group.over1].iloc[0]
 top = group.iloc[-1]
-names = [label(f"{r.web_name} {r.season[2:]}", -3.1, r.row, bold=r.row == up.row, size=12) for r in group.itertuples()]
+names = [label(f"{r.web_name} {r.season[2:]}", -3.1, r.row, size=12) for r in group.itertuples()]
 names += [label("Second half", top.over2, top.row + 0.95, style.RED, "mc", True), label("First half", 7.0, top.row + 0.95, style.NOTE, "mr")]
-lines = [f"{-3}, {up.row - 0.5}, 7, {up.row - 0.5}, 7, {up.row + 0.5}, -3, {up.row + 0.5} @color:{style.PALE_RED} @opacity:1"]
-lines += [f"{r.over2}, {r.row}, {r.over1}, {r.row} @color:{LINE} @width:3" for r in group.itertuples()]
+lines = [f"{r.over2}, {r.row}, {r.over1}, {r.row} @color:{LINE} @width:3" for r in group.itertuples()]
 lines += [f"0, 0.3, 0, {len(group) + 0.5} @color:#111111 @width:1"]
 main = datawrapper.publish(
-    IDS, "main", "d3-scatter-plot", "Of 34 overperformers, only Semenyo did better later",
+    IDS, "main", "d3-scatter-plot", "The extra goals mostly stop after halfway",
     "Goals above or below expected goals (xG), before and after halfway. Hover over or tap a dot to see the goals behind it.",
     "2023-24 to 2025-26. Midfielders and forwards with 900+ first-half minutes who were 2+ goals above xG by halfway. Penalties included.",
     pd.concat(both),

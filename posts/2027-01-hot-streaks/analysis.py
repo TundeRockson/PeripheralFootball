@@ -299,10 +299,9 @@ style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
 # The main chart, with every name.
 named = group.sort_values("over1").reset_index(drop=True)
 up = named[named.over2 > named.over1]
-assert list(up.web_name) == ["Semenyo"]  # the title says so
-fig, ax = style.new_chart(f"Of {len(named)} overperformers, only Semenyo did better later",
+assert list(up.web_name) == ["Semenyo"]  # the post says so
+fig, ax = style.new_chart("The extra goals mostly stop after halfway",
                           "Goals above or below expected goals (xG), before and after halfway", height_px=2700)
-ax.axhspan(up.index[0] - 0.5, up.index[0] + 0.5, color=style.PALE_RED, zorder=0)
 ax.axvline(0, color=style.BLACK, lw=1.2, zorder=1)
 ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=3, zorder=1)
 ax.scatter(named.over1, named.index, s=62, color="white", edgecolor=style.GREY, lw=1.8, zorder=2)
@@ -314,7 +313,6 @@ ax.annotate("Second half", (top.over2, last_row), (0, 11), textcoords="offset po
 ax.annotate("Scored exactly what\nhis chances were worth", (0, last_row), (-8, 0), textcoords="offset points", ha="right",
             va="center", fontsize=10, color=style.NOTE)
 ax.set_yticks(named.index, [f"{r.web_name}  {r.season[2:]}" for r in named.itertuples()], fontsize=11.5)
-ax.get_yticklabels()[up.index[0]].set_fontweight("semibold")
 ax.set_ylim(-0.8, last_row + 1.3)
 ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}" if v else "0")
 ax.grid(axis="x")
