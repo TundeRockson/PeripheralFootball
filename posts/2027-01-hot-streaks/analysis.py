@@ -290,7 +290,8 @@ style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
 
 # Chart 1 with every name, for a closer look.
 named = group.sort_values("over1").reset_index(drop=True)
-fig, ax = style.new_chart(f"All {len(group)} overperformers, before and after halfway", height_px=2500)
+fig, ax = style.new_chart(f"Of {len(group)} overperformers, only Semenyo did better later", height_px=2500)
+assert list(group[group.over2 > group.over1].web_name) == ["Semenyo"]  # the title says so
 ax.axvline(0, color=style.BLACK, lw=1)
 ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=2.5, zorder=1)
 ax.scatter(named.over1, named.index, s=45, color=style.GREY, zorder=2)

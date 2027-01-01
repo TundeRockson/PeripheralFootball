@@ -46,6 +46,11 @@ This is weaker than the main finding. Every check is in [`data/scorers_checks.cs
 - Shorter runs look the same. In 20 runs of five gameweeks, a player was 2+ goals above his xG, with 95 goals from 42.1. In the
   next five they scored 31 from 35.0.
 
+- The four who kept it up, over every gameweek with xG (gameweek 16 of 2022-23 to gameweek 18 of 2026-27). Salah scored 67 from
+  68.6 xG, Wood 39 from 33.3, Iwobi 20 from 15.1 and Semenyo 39 from 27.2. Only Semenyo was above his xG in every season.
+- Semenyo moved from Bournemouth to Manchester City in January 2026. In the matches he played, Bournemouth made 1.46 xG a match
+  and he had 23% of it. City made 1.85 and he had 14%.
+
 ## Data
 
 FPL gameweek data from [fpl-pipeline](https://github.com/TundeRockson/fpl-pipeline/releases/tag/data-2026-12-31), release
@@ -95,7 +100,8 @@ It doesn't show that finishing skill is a myth. In a simulation where players di
 this flat turns up around one time in five. Where they differ by 20%, it turns up one or two times in a hundred. So a large
 skill gap that shows within a season is unlikely, and a small one could be hiding.
 
-The data gives each player one club per season, so a mid-season move shows only the later club.
+The release gives each player one club per season, so a mid-season move shows only the later club. For Semenyo, the club for
+each match comes from the archive's fixtures.
 
 ## Who is overperforming now
 
