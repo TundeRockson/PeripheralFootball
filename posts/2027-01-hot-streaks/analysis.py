@@ -296,6 +296,9 @@ cols = ["season", "player_code", "web_name", "minutes1", "goals1", "xg1", "over1
 group.sort_values("over1", ascending=False)[cols].round(2).to_csv(HERE / "data/hot_starters.csv", index=False)
 live[["player_code", "web_name", "minutes1", "goals1", "xg1", "over1", "goals90_1", "xg90_1"]].round(2).to_csv(
     HERE / "data/hot_now.csv", index=False)
+per_season = by_season.assign(text=by_season.goals.astype(str) + " from " + by_season.xg.map("{:.1f}".format)).pivot(
+    index="player_code", columns="season", values="text")
+regulars.join(per_season).sort_values("over", ascending=False).round(2).to_csv(HERE / "data/regulars.csv")
 checks.to_csv(HERE / "data/checks.csv", index=False)
 scorers.to_csv(HERE / "data/scorers_checks.csv", index=False)
 

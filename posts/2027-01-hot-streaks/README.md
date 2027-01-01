@@ -54,6 +54,7 @@ This is weaker than the main finding. Every check is in [`data/scorers_checks.cs
   in every one: Watkins, Isak, Bowen, Cunha, Semenyo, Foden, Trossard, Richarlison and Barnes. Luck alone would give about five,
   and nine or more 4% to 5% of the time. Luck alone would also put someone as far above his xG as Semenyo (36 goals from 25.3)
   about half the time (42% to 65%, 50 players). 2022-23 is left out because its xG starts at gameweek 16.
+  Each player is in [`data/regulars.csv`](data/regulars.csv) and on [the chart](https://datawrapper.dwcdn.net/tp5CI/).
 - Semenyo moved from Bournemouth to Manchester City in January 2026. In the matches he played, Bournemouth made 1.46 xG a match
   and he had 23% of it. City made 1.85 and he had 14%.
 
@@ -78,7 +79,7 @@ python posts/2027-01-hot-streaks/analysis.py
 It downloads the data, prints every number here, and rewrites `data/` and `charts/`.
 
 `interactive.py` then builds the clickable versions in [Datawrapper](https://www.datawrapper.de) for the post. It needs a
-`DATAWRAPPER_TOKEN` and updates the same three charts each time.
+`DATAWRAPPER_TOKEN` and updates the same four charts each time.
 
 ## The attack
 

@@ -1,4 +1,4 @@
-"""Build the three interactive charts in Datawrapper. Run analysis.py first, because it writes the data."""
+"""Build the four interactive charts in Datawrapper. Run analysis.py first, because it writes the data."""
 
 import sys
 from pathlib import Path
@@ -91,6 +91,33 @@ split = datawrapper.publish(
     "gameweeks 1 to 19. Penalties included.",
     pd.DataFrame(points), split_style, axes={"x": "half", "y": "Goals per 90", "color": "group"})
 
+# Who beats his xG every season: the regulars over three full seasons.
+regulars = pd.read_csv(HERE / "data/regulars.csv")
+always = regulars.above == regulars.seasons
+points = pd.DataFrame({
+    "Total xG": regulars.xg, "Goals above xG": regulars.over, "group": always.map({True: "Every season", False: "Not every season"}),
+    "player": regulars.name, "goals": regulars.goals, "worth": regulars.xg.round(1), "gap": regulars.over.map(gap),
+    "s1": regulars["2023-24"], "s2": regulars["2024-25"], "s3": regulars["2025-26"]})
+# Cunha and Foden sit close together, so each name has its own side.
+SIDES = {"Foden": "mr", "Semenyo": "mr", "Trossard": "mr", "Barnes": "mr"}
+names = [label(r.name_, r.xg, r.over + 0.9, style.BLACK, "mc") if r.name_ == "Isak" else  # on a phone its sides are taken
+         label(r.name_, r.xg + (-1.2 if SIDES.get(r.name_) else 1.2), r.over, style.RED if r.name_ in ("Semenyo", "Cunha") else style.BLACK,
+               SIDES.get(r.name_, "ml"), r.name_ in ("Semenyo", "Cunha"))
+         for r in regulars[always].rename(columns={"name": "name_"}).itertuples()]
+steady_style = dumbbells(1, {"Not every season": "#C4C4C4", "Every season": style.RED}, [5, 82], [20, 40, 60, 80], "0", names,
+                         ["5, 0, 82, 0 @color:#111111 @width:1"], {
+    "title": "{{ player }}",
+    "body": "<b>{{ goals }} goals, {{ gap }}</b><br>Chances worth {{ worth }}<br>2023-24: {{ s1 }}<br>2024-25: {{ s2 }}<br>2025-26: {{ s3 }}"}, 420)
+steady_style.update({"y-pos": "left", "y-grid-lines": "on", "y-format": "+0", "fixed-size": 8,
+                     "y-axis": {"log": False, "range": [-12, 14], "ticks": [-10, -5, 0, 5, 10]}})
+steady = datawrapper.publish(
+    IDS, "steady", "d3-scatter-plot", "Nine players beat their xG three seasons running",
+    f"Goals above or below expected goals (xG) against total xG, three seasons combined. The nine are in "
+    f"<b style=\"color:{style.RED}\">red</b>. Hover over or tap a dot for each season.",
+    f"2023-24 to 2025-26. The {len(regulars)} midfielders and forwards who played in all three seasons and had 15+ xG in total. "
+    "Penalties included.",
+    points, steady_style, axes={"x": "Total xG", "y": "Goals above xG", "color": "group"})
+
 # Who is overperforming this season.
 live = pd.read_csv(HERE / "data/hot_now.csv").sort_values("over1").reset_index(drop=True)
 live["row"] = live.index + 1
@@ -113,7 +140,7 @@ now = datawrapper.publish(
                 "{{ minutes }} minutes"}, 330),
     axes={"x": "Goals", "y": "row", "color": "kind"})
 
-for name, chart in (("main", main), ("split", split), ("now", now)):
+for name, chart in (("main", main), ("split", split), ("steady", steady), ("now", now)):
     print(name, datawrapper.call("GET", f"/{chart}").json()["publicUrl"])
     if len(sys.argv) > 1:  # a folder to save check pictures in
         datawrapper.png(chart, Path(sys.argv[1]) / f"dw-{name}.png")
