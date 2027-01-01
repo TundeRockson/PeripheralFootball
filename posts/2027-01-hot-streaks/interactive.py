@@ -16,6 +16,11 @@ LINE = "#D9D9D9"
 LAST = 18  # gameweeks played in 2026-27
 
 
+def gap(value):
+    """Words, because Datawrapper drops the plus sign from a number."""
+    return f"{abs(value):.1f} {'above' if value > 0 else 'below'} xG"
+
+
 def label(text, x, y, color=style.BLACK, align="mr", bold=False, size=13):
     return {"text": text, "x": float(x), "y": float(y), "color": color, "align": align, "bold": bool(bold), "size": size, "dx": 0, "dy": 0,
             "bg": False, "italic": False, "underline": False, "width": 40, "showMobile": True, "showDesktop": True,
@@ -42,8 +47,8 @@ both = []
 for half, n in (("First half", 1), ("Second half", 2)):
     both.append(pd.DataFrame({
         "Goals above xG": group[f"over{n}"], "row": group.row, "half": half, "player": group.web_name, "season": group.season,
-        "goals1": group.goals1.astype(int), "xg1": group.xg1.round(1), "over1": group.over1.map("{:+.1f}".format),
-        "goals2": group.goals2.astype(int), "xg2": group.xg2.round(1), "over2": group.over2.map("{:+.1f}".format)}))
+        "goals1": group.goals1.astype(int), "xg1": group.xg1.round(1), "over1": group.over1.map(gap),
+        "goals2": group.goals2.astype(int), "xg2": group.xg2.round(1), "over2": group.over2.map(gap)}))
 up = group[group.over2 > group.over1].iloc[0]
 top = group.iloc[-1]
 names = [label(f"{r.web_name} {r.season[2:]}", -3.1, r.row, bold=r.row == up.row, size=12) for r in group.itertuples()]
@@ -58,8 +63,8 @@ main = datawrapper.publish(
     pd.concat(both),
     dumbbells(len(group), {"First half": GREY, "Second half": style.RED}, [-7.8, 7.1], [-2, 0, 2, 4, 6], "+0", names, lines, {
         "title": "{{ player }}, {{ season }}",
-        "body": "First half: {{ goals1 }} goals from {{ xg1 }} xG ({{ over1 }})<br>"
-                f"<b style=\"color:{style.RED}\">Second half: {{{{ goals2 }}}} goals from {{{{ xg2 }}}} xG ({{{{ over2 }}}})</b>"}, 900),
+        "body": "First half: {{ goals1 }} goals, {{ over1 }}<br>Chances worth {{ xg1 }}<br>"
+                f"<b style=\"color:{style.RED}\">Second half: {{{{ goals2 }}}} goals, {{{{ over2 }}}}</b><br>Chances worth {{{{ xg2 }}}}"}, 900),
     axes={"x": "Goals above xG", "y": "row", "color": "half"})
 
 # The supporting finding: players with 5+ goals by halfway, split by whether their chances explain it.
@@ -93,7 +98,7 @@ live = pd.read_csv(HERE / "data/hot_now.csv").sort_values("over1").reset_index(d
 live["row"] = live.index + 1
 first = live.iloc[-1]
 both = [pd.DataFrame({"Goals": values, "row": live.row, "kind": kind, "player": live.web_name, "scored": live.goals1.astype(int),
-                      "worth": live.xg1.round(1), "above": live.over1.map("{:+.1f}".format), "minutes": live.minutes1.astype(int)})
+                      "worth": live.xg1.round(1), "above": live.over1.map(gap), "minutes": live.minutes1.astype(int)})
         for kind, values in (("Chances", live.xg1), ("Scored", live.goals1))]
 names = [label(r.web_name, -0.7, r.row) for r in live.itertuples()]
 names += [label("Chances worth", first.xg1 + 0.4, first.row + 0.6, style.NOTE, "mr"),
@@ -106,7 +111,7 @@ now = datawrapper.publish(
     pd.concat(both),
     dumbbells(len(live), {"Chances": GREY, "Scored": style.RED}, [-6.6, 17], [0, 5, 10, 15], "0", names, lines, {
         "title": "{{ player }}",
-        "body": f"<b style=\"color:{style.RED}\">{{{{ scored }}}} goals</b> from {{{{ worth }}}} xG<br>{{{{ above }}}} against his chances<br>"
+        "body": f"<b style=\"color:{style.RED}\">{{{{ scored }}}} goals</b> from {{{{ worth }}}} xG<br>{{{{ above }}}}<br>"
                 "{{ minutes }} minutes"}, 330),
     axes={"x": "Goals", "y": "row", "color": "kind"})
 
