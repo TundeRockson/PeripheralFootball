@@ -46,6 +46,8 @@ This is weaker than the main finding. Every check is in [`data/scorers_checks.cs
 - Shorter runs look the same. In 20 runs of five gameweeks, a player was 2+ goals above his xG, with 95 goals from 42.1. In the
   next five they scored 31 from 35.0.
 
+- The extra goals stop straight away. In gameweeks 20 to 24 the 34 overperformers scored 33 goals from 34.4 xG, after 59 from
+  35.4 in gameweeks 16 to 19.
 - The four who kept it up, over every gameweek with xG (gameweek 16 of 2022-23 to gameweek 18 of 2026-27). Salah scored 67 from
   68.6 xG, Wood 39 from 33.3, Iwobi 20 from 15.1 and Semenyo 39 from 27.2. Only Semenyo was above his xG in every season.
 - Semenyo moved from Bournemouth to Manchester City in January 2026. In the matches he played, Bournemouth made 1.46 xG a match

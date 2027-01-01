@@ -221,6 +221,12 @@ for club, t in his.groupby("club", sort=False):
     side = games[(games.club == club) & games.fixture.isin(t.fixture)].expected_goals.sum()
     print(f"{club}, {len(t)} matches he played: {side / len(t):.2f} xG a match, his share {t.expected_goals.sum() / side:.0%}")
 
+print("\nHOW QUICKLY IT STOPS, the overperformers together")
+theirs = raw.merge(group[["season", "player_code"]], on=["season", "player_code"])
+for a, b in [(1, 5), (6, 10), (11, 15), (16, 19), (20, 24), (25, 29), (30, 34), (35, 38)]:
+    t = theirs[theirs.gameweek.between(a, b)]
+    print(f"gameweeks {a} to {b}: {t.goals.sum()} goals from {t.expected_goals.sum():.1f} xG")
+
 print("\nTHE FOUR WHO KEPT IT UP, every gameweek with xG")
 with_xg = raw[(raw.season > "2022-23") | ((raw.season == "2022-23") & (raw.gameweek >= 16))]
 for r in group[group.over2 >= HOT].itertuples():
