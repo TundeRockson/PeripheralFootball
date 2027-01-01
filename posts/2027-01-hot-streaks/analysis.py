@@ -152,6 +152,57 @@ np_both = halves(no_pens)
 np_both = np_both[(np_both.minutes1 >= MINUTES) & (np_both.minutes2 >= MINUTES)]
 print(f"carry-over without possible penalty gameweeks: {np_both.over1.corr(np_both.over2):.2f}, n = {len(np_both)}")
 
+print("\nSUPPORTING FINDING: among players scoring a lot, who keeps scoring?")
+GOALS = 5
+
+
+def rate(t, what, h):
+    return t[f"{what}{h}"].sum() / t[f"minutes{h}"].sum() * 90
+
+
+def compare(name, t, minutes=MINUTES, goals=GOALS, over=HOT):
+    """Goals per 90 for big scorers, split by whether they were beating their xG by halfway."""
+    t = t[(t.minutes1 >= minutes) & (t.goals1 >= goals)]
+    above, rest = t[t.over1 >= over], t[t.over1 < over]
+    drops = []
+    for _ in range(4000):
+        a, b = (g.iloc[rng.integers(len(g), size=len(g))] for g in (above, rest))
+        drops.append((rate(a, "goals", 1) - rate(a, "goals", 2)) - (rate(b, "goals", 1) - rate(b, "goals", 2)))
+    row = {"check": name}
+    for label, g in (("above", above), ("rest", rest)):
+        row |= {f"{label}_n": len(g), f"{label}_goals90_first": round(rate(g, "goals", 1), 2),
+                f"{label}_xg90_first": round(rate(g, "xg", 1), 2), f"{label}_goals90_second": round(rate(g, "goals", 2), 2)}
+    extra = (rate(above, "goals", 1) - rate(above, "goals", 2)) - (rate(rest, "goals", 1) - rate(rest, "goals", 2))
+    return row | {"extra_drop": round(extra, 2), "low": round(np.percentile(drops, 2.5), 2),
+                  "high": round(np.percentile(drops, 97.5), 2)}
+
+
+scorers = [compare("main", table)]
+scorers += [compare(f"season {s}", table[table.season == s]) for s in SEASONS]
+scorers += [compare(f"{g}+ goals", table, goals=g) for g in (4, 6, 7, 8, 9)]
+scorers += [compare(f"{m}+ first-half minutes", table, minutes=m) for m in (600, 1200)]
+scorers += [compare(f"beat xG by {o}+", table, over=o) for o in (1, 1.5, 3)]
+scorers += [compare(f"split after gameweek {g}", halves(past, g)) for g in (15, 17, 20, 22)]
+scorers += [compare("rest within 2 goals of their xG", table[table.over1 > -HOT]),
+            compare("no gameweek that could hold a penalty", halves(no_pens))]
+scorers = pd.DataFrame(scorers)
+print(scorers.to_string(index=False))
+
+print("\nOTHER QUESTIONS FROM THE WALKTHROUGH")
+short = table[(table.minutes1 < MINUTES) & (table.over1 >= HOT)]
+print(f"left out by the minutes rule: {len(short)}, {short.goals2.sum()} goals from {short.xg2.sum():.1f} xG after halfway")
+defenders = halves(everyone[everyone.season.isin(SEASONS) & (everyone.position_id == 2)])
+backs = hot(defenders)
+print(f"defenders who would qualify: {len(backs)} of {(defenders.minutes1 >= MINUTES).sum()}:", ", ".join(backs.web_name))
+runs = []
+for _, t in past[past.minutes >= 45].sort_values("gameweek").groupby(["season", "player_code"]):
+    g, x = t.goals.to_numpy(), t.expected_goals.to_numpy()
+    runs += [(g[i - 5:i].sum(), x[i - 5:i].sum(), g[i:i + 5].sum(), x[i:i + 5].sum()) for i in range(5, len(t) - 4, 10)]
+runs = pd.DataFrame(runs, columns=["goals1", "xg1", "goals2", "xg2"])
+five = runs[runs.goals1 - runs.xg1 >= HOT]
+print(f"five-gameweek runs 2+ above xG: {len(five)} of {len(runs)}, {five.goals1.sum()} goals from {five.xg1.sum():.1f} xG, "
+      f"then {five.goals2.sum()} from {five.xg2.sum():.1f} in the next five")
+
 print("\nSIMPLE BASELINE: forecasting a hot starter's second-half goals")
 for label, col in [("repeat his goals per 90", "goals90_1"), ("repeat his xG per 90", "xg90_1")]:
     guess = group[col] * group.minutes2 / 90
@@ -189,9 +240,10 @@ group.sort_values("over1", ascending=False)[cols].round(2).to_csv(HERE / "data/h
 live[["player_code", "web_name", "minutes1", "goals1", "xg1", "over1", "goals90_1", "xg90_1"]].round(2).to_csv(
     HERE / "data/hot_now.csv", index=False)
 checks.to_csv(HERE / "data/checks.csv", index=False)
+scorers.to_csv(HERE / "data/scorers_checks.csv", index=False)
 
 # Chart 1: every hot starter, first half to second half.
-fig, ax = style.new_chart("Hot finishers cool off after halfway", height_px=1640)
+fig, ax = style.new_chart("Overperformers cool off after halfway", height_px=1640)
 ax.axhline(0, color=style.BLACK, lw=1)
 for r in group.itertuples():
     ax.plot([0, 1], [r.over1, r.over2], color="#BDBDBD", lw=1, marker="o", ms=4, zorder=2)
@@ -212,9 +264,26 @@ style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
            f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {len(group)} hot starts (2+ goals above xG) from {len(start)}\n"
            f"player seasons. Midfielders and forwards with {MINUTES}+ first-half minutes. Penalties included.")
 
-# Chart 2: who is hot now, and the pace their chances point to.
+# Chart 2: players scoring a lot, split by whether their chances explain it.
+main = scorers.iloc[0]
+fig, ax = style.new_chart("Overperformers lose more of their scoring", height_px=1100)
+for key, color, width, label in [("rest", style.GREY, 3, "Everyone else"), ("above", style.RED, 4, "2+ goals above xG")]:
+    ends = [main[f"{key}_goals90_first"], main[f"{key}_goals90_second"]]
+    ax.plot([0, 1], ends, color=color, lw=width, marker="o", ms=10, zorder=3)
+    ax.text(-0.05, ends[0], f"{ends[0]:.2f}", ha="right", va="center", weight="bold")
+    ax.text(1.05, ends[1], f"{ends[1]:.2f}  {label} ({main[f'{key}_n']})", va="center")
+ax.set_xlim(-0.2, 1.75)
+ax.set_ylim(0, 0.6)
+ax.set_xticks([0, 1], ["First half of season", "Second half"])
+ax.set_ylabel("Goals per 90 minutes")
+ax.tick_params(length=0)
+style.save(fig, HERE / "charts/scorers-split.png",
+           f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {main['above_n'] + main['rest_n']} player seasons. Midfielders and\n"
+           f"forwards with {GOALS}+ goals and {MINUTES}+ minutes in gameweeks 1 to {HALF}. Penalties included.")
+
+# Chart 3: who is hot now, and the pace their chances point to.
 live = live.sort_values("goals90_1")
-fig, ax = style.new_chart("Who is hot now, and what their chances are worth", height_px=300 + 105 * max(len(live), 6))
+fig, ax = style.new_chart("Who is overperforming now", height_px=300 + 105 * max(len(live), 6))
 y = np.arange(len(live))
 ax.hlines(y, live.xg90_1, live.goals90_1, color=style.LIGHT_GREY, lw=3, zorder=1)
 ax.scatter(live.goals90_1, y, s=70, color=style.GREY, zorder=2)

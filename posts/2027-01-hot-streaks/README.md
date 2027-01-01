@@ -1,16 +1,48 @@
-# Is a hot streak real?
+# The goals that don't last
+
+Working title.
 
 **Question.** A player is scoring far more than his chances are worth at halfway. Will he keep it up?
 
-**Answer.** Usually not. The chances keep coming, but the extra goals stop.
+**Answer.** Usually not. The chances keep coming, but the extra goals stop. We call these players overperformers. Fans might
+say "hot", but a fan's hot streak is about scoring a lot, whatever the chances were worth, so the post keeps the two apart.
 
-- 34 players started a season hot, meaning they were two or more goals above their expected goals (xG) after 19 gameweeks.
+- 34 players overperformed, meaning they were two or more goals above their expected goals (xG) after 19 gameweeks.
 - In the first half they scored 251 goals from chances worth 148.9. In the second half they scored 126 from chances worth 122.2.
 - 4 of the 34 beat their xG by two or more again: Semenyo in 2025-26, and Wood, Salah and Iwobi in 2024-25.
 
 xG is how often a shot like that goes in, from 0 to 1, added up over a player's shots.
 
-![Hot finishers cool off](charts/hot-finishers-cool-off.png)
+![Overperformers cool off](charts/hot-finishers-cool-off.png)
+
+## Supporting finding
+
+Does everyone slow down after halfway, or only the overperformers? Take the 83 cases of a player with 5+ goals by halfway:
+
+| | Players | Goals per 90, first half | xG per 90, first half | Goals per 90, second half |
+| --- | --- | --- | --- | --- |
+| 2+ goals above xG | 27 | 0.52 | 0.33 | 0.32 |
+| Everyone else | 56 | 0.45 | 0.45 | 0.42 |
+
+The overperformers lost 0.18 goals per 90 more than the others (0.09 to 0.27). Both groups ended up close to the xG rate they
+had shown by halfway.
+
+![Overperformers lose more of their scoring](charts/scorers-split.png)
+
+This is weaker than the main finding. Every check is in [`data/scorers_checks.csv`](data/scorers_checks.csv).
+
+- The cutoff of 5 goals was chosen after seeing the data. Cutoffs of 4, 6, 7, 8 and 9 point the same way, but 9 isn't clear of zero.
+- One season leads it. The extra drop is 0.37 in 2023-24, 0.05 in 2024-25 and 0.12 in 2025-26, and the last two aren't clear of zero.
+- Cutting the season at gameweek 15 leaves 0.06, not clear of zero. Gameweeks 17, 20 and 22 hold.
+- Without any gameweek that could hold a penalty the gap is 0.02 (-0.08 to 0.12). That leaves 33 cases, and drops most of the
+  big chances that set the two groups apart, so it's a harsh test. It still means penalties can't be ruled out as part of the story.
+
+## Other questions we checked
+
+- The minutes rule leaves out 8 overperformers. They scored 32 goals from 27.6 xG after halfway.
+- Only 1 of 233 defenders with 900+ minutes would have qualified: Cash in 2025-26.
+- Shorter runs look the same. In 20 runs of five gameweeks, a player was 2+ goals above his xG, with 95 goals from 42.1. In the
+  next five they scored 31 from 35.0.
 
 ## Data
 
@@ -63,12 +95,12 @@ skill gap that shows within a season is unlikely, and a small one could be hidin
 
 The data gives each player one club per season, so a mid-season move shows only the later club.
 
-## Who is hot now
+## Who is overperforming now
 
 2026-27, through gameweek 18, one gameweek short of halfway. Seven players qualify. The red marker is the scoring rate their
 chances point to, which is a guide for the group and not a promise about any one player.
 
-![Who is hot now](charts/hot-now.png)
+![Who is overperforming now](charts/hot-now.png)
 
 ## Already written
 
