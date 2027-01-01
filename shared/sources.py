@@ -39,3 +39,11 @@ def player_gameweeks(tag="data-2026-12-31", refresh=False):
     """
     url = f"https://github.com/TundeRockson/fpl-pipeline/releases/download/{tag}/player_gameweeks.parquet"
     return pd.read_parquet(fetch(url, f"fpl-pipeline/{tag}/player_gameweeks.parquet", refresh))
+
+
+def vaastav(season, file, refresh=False):
+    """A season file from the vaastav archive, such as gws/merged_gw.csv. Pinned to the commit fpl-pipeline uses."""
+    commit = "7ca01d3821a68ced454cd1f2195be40ed697629b"
+    url = f"https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/{commit}/data/{season}/{file}"
+    # the merged file repeats a few rows exactly
+    return pd.read_csv(fetch(url, f"vaastav/{season}/{file}", refresh), low_memory=False).drop_duplicates()

@@ -209,6 +209,24 @@ for club, t in (("Bournemouth", semenyo[semenyo.gameweek < 22]), ("Man City", se
     print(f"Semenyo at {club}: {t.goals.sum()} goals, {t.expected_goals.sum():.2f} xG, {t.minutes.sum()} minutes, "
           f"xG per 90 {t.expected_goals.sum() / t.minutes.sum() * 90:.2f}")
 
+# The release has one club per season, so the club for each match comes from the archive's fixtures.
+games = sources.vaastav("2025-26", "gws/merged_gw.csv")
+fixtures = sources.vaastav("2025-26", "fixtures.csv").set_index("id")
+clubs = sources.vaastav("2025-26", "teams.csv").set_index("id")["name"]
+home, away = (clubs.reindex(fixtures.loc[games.fixture, c]).to_numpy() for c in ("team_h", "team_a"))
+games["club"] = np.where(games.was_home, home, away)
+his = games[(games.name == "Antoine Semenyo") & (games.minutes > 0)]
+for club, t in his.groupby("club", sort=False):
+    side = games[(games.club == club) & games.fixture.isin(t.fixture)].expected_goals.sum()
+    print(f"{club}, {len(t)} matches he played: {side / len(t):.2f} xG a match, his share {t.expected_goals.sum() / side:.0%}")
+
+print("\nTHE FOUR WHO KEPT IT UP, every gameweek with xG")
+with_xg = raw[(raw.season > "2022-23") | ((raw.season == "2022-23") & (raw.gameweek >= 16))]
+for r in group[group.over2 >= HOT].itertuples():
+    t = with_xg[with_xg.player_code == r.player_code]
+    by = (t.groupby("season").goals.sum() - t.groupby("season").expected_goals.sum()).round(1)
+    print(f"{r.web_name}: {t.goals.sum()} goals, {t.expected_goals.sum():.1f} xG; above xG by season {by.to_dict()}")
+
 print("\nSIMPLE BASELINE: forecasting a hot starter's second-half goals")
 for label, col in [("repeat his goals per 90", "goals90_1"), ("repeat his xG per 90", "xg90_1")]:
     guess = group[col] * group.minutes2 / 90
