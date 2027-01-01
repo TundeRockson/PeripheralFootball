@@ -40,29 +40,38 @@ def dumbbells(rows, colors, x_range, ticks, x_format, labels, lines, tooltip, he
     }
 
 
-# The main chart: every overperformer, before and after halfway.
+# The main chart: the average, then every overperformer, before and after halfway.
 group = pd.read_csv(HERE / "data/hot_starters.csv").sort_values("over1").reset_index(drop=True)
-group["row"] = group.index + 1
+group["row"] = group.index + 1.0
+group["who"] = group.web_name + ", " + group.season
+mean = group[["goals1", "xg1", "over1", "goals2", "xg2", "over2"]].mean()
+AVERAGE = len(group) + 1.6  # a small gap sets the average apart from the players
+everyone = pd.concat([group, pd.DataFrame([{**mean, "row": AVERAGE, "who": f"Average of the {len(group)}"}])], ignore_index=True)
+goals = {h: [f"{v:.0f}" if r < AVERAGE else f"{v:.1f}" for v, r in zip(everyone[f"goals{h}"], everyone.row)] for h in (1, 2)}
 both = []
 for half, n in (("First half", 1), ("Second half", 2)):
     both.append(pd.DataFrame({
-        "Goals above xG": group[f"over{n}"], "row": group.row, "half": half, "player": group.web_name, "season": group.season,
-        "goals1": group.goals1.astype(int), "xg1": group.xg1.round(1), "over1": group.over1.map(gap),
-        "goals2": group.goals2.astype(int), "xg2": group.xg2.round(1), "over2": group.over2.map(gap)}))
-top = group.iloc[-1]
+        "Goals above xG": everyone[f"over{n}"], "row": everyone.row, "half": half, "who": everyone.who,
+        "goals1": goals[1], "xg1": everyone.xg1.round(1), "over1": everyone.over1.map(gap),
+        "goals2": goals[2], "xg2": everyone.xg2.round(1), "over2": everyone.over2.map(gap)}))
 names = [label(f"{r.web_name} {r.season[2:]}", -3.1, r.row, size=12) for r in group.itertuples()]
-names += [label("Second half", top.over2, top.row + 0.95, style.RED, "mc", True), label("First half", 7.0, top.row + 0.95, style.NOTE, "mr")]
-lines = [f"{r.over2}, {r.row}, {r.over1}, {r.row} @color:{LINE} @width:3" for r in group.itertuples()]
-lines += [f"0, 0.3, 0, {len(group) + 0.5} @color:#111111 @width:1"]
+names += [label("Average", -3.1, AVERAGE, bold=True), label("Second half", mean.over2, AVERAGE + 1.05, style.RED, "mc", True),
+          label("First half", mean.over1, AVERAGE + 1.05, style.NOTE, "mc"),
+          label(f"{mean.over2:+.1f}", mean.over2 - 0.25, AVERAGE, style.RED, "mr", True),
+          label(f"{mean.over1:+.1f}", mean.over1 + 0.25, AVERAGE, style.NOTE, "ml", True)]
+band = [f"{x}, {y}" for x, y in ((-3, AVERAGE - 0.55), (7, AVERAGE - 0.55), (7, AVERAGE + 0.55), (-3, AVERAGE + 0.55))]
+lines = [f"{', '.join(band)} @color:{style.PALE_RED} @opacity:1"]
+lines += [f"{r.over2}, {r.row}, {r.over1}, {r.row} @color:{LINE if r.row < AVERAGE else style.RED} @width:3" for r in everyone.itertuples()]
+lines += [f"0, 0.3, 0, {AVERAGE + 0.55} @color:#111111 @width:1"]
 main = datawrapper.publish(
     IDS, "main", "d3-scatter-plot", "The extra goals mostly stop after halfway",
     "Goals above or below expected goals (xG), before and after halfway. Hover over or tap a dot to see the goals behind it.",
     "2023-24 to 2025-26. Midfielders and forwards with 900+ first-half minutes who were 2+ goals above xG by halfway. Penalties included.",
     pd.concat(both),
-    dumbbells(len(group), {"First half": GREY, "Second half": style.RED}, [-7.8, 7.1], [-2, 0, 2, 4, 6], "+0", names, lines, {
-        "title": "{{ player }}, {{ season }}",
+    dumbbells(AVERAGE + 0.5, {"First half": GREY, "Second half": style.RED}, [-7.8, 7.1], [-2, 0, 2, 4, 6], "+0", names, lines, {
+        "title": "{{ who }}",
         "body": "First half: {{ goals1 }} goals, {{ over1 }}<br>Chances worth {{ xg1 }}<br>"
-                f"<b style=\"color:{style.RED}\">Second half: {{{{ goals2 }}}} goals, {{{{ over2 }}}}</b><br>Chances worth {{{{ xg2 }}}}"}, 900),
+                f"<b style=\"color:{style.RED}\">Second half: {{{{ goals2 }}}} goals, {{{{ over2 }}}}</b><br>Chances worth {{{{ xg2 }}}}"}, 950),
     axes={"x": "Goals above xG", "y": "row", "color": "half"})
 
 # The supporting finding: players with 5+ goals by halfway, split by whether their chances explain it.

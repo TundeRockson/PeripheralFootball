@@ -325,24 +325,33 @@ style.save(fig, HERE / "charts/hot-finishers-cool-off.png",
            f"{SOURCE}, {SEASONS[0]} to {SEASONS[-1]}. {len(group)} overperformers (2+ goals above xG) from {len(start)}\n"
            f"player seasons. Midfielders and forwards with {MINUTES}+ first-half minutes. Penalties included.")
 
-# The main chart, with every name.
+# The main chart: the average, then every name.
 named = group.sort_values("over1").reset_index(drop=True)
 up = named[named.over2 > named.over1]
 assert list(up.web_name) == ["Semenyo"]  # the post says so
 fig, ax = style.new_chart("The extra goals mostly stop after halfway",
                           "Goals above or below expected goals (xG), before and after halfway", height_px=2700)
+mean1, mean2, average = named.over1.mean(), named.over2.mean(), len(named) + 0.6  # a small gap sets the average apart
+ax.axhspan(average - 0.55, average + 0.55, color=style.PALE_RED, zorder=0)
 ax.axvline(0, color=style.BLACK, lw=1.2, zorder=1)
+ax.hlines(average, mean2, mean1, color=style.RED, lw=3, zorder=1)
+ax.scatter(mean1, average, s=74, color="white", edgecolor=style.GREY, lw=1.8, zorder=2)
+ax.scatter(mean2, average, s=90, color=style.RED, edgecolor="white", lw=0.8, zorder=3)
+ax.annotate(f"{mean1:+.1f}", (mean1, average), (9, 0), textcoords="offset points", va="center", weight="semibold", color=style.NOTE)
+ax.annotate(f"{mean2:+.1f}", (mean2, average), (-9, 0), textcoords="offset points", ha="right", va="center", weight="semibold",
+            color=style.RED)
 ax.hlines(named.index, named.over2, named.over1, color=style.LIGHT_GREY, lw=3, zorder=1)
 ax.scatter(named.over1, named.index, s=62, color="white", edgecolor=style.GREY, lw=1.8, zorder=2)
 ax.scatter(named.over2, named.index, s=74, color=style.RED, edgecolor="white", lw=0.8, zorder=3)
-top, last_row = named.iloc[-1], len(named) - 1
-ax.annotate("First half", (top.over1, last_row), (0, 11), textcoords="offset points", ha="center", color=style.NOTE)
-ax.annotate("Second half", (top.over2, last_row), (0, 11), textcoords="offset points", ha="center", color=style.RED,
+last_row = len(named) - 1
+ax.annotate("First half", (mean1, average), (0, 15), textcoords="offset points", ha="center", color=style.NOTE)
+ax.annotate("Second half", (mean2, average), (0, 15), textcoords="offset points", ha="center", color=style.RED,
             weight="semibold")
 ax.annotate("Scored exactly what\nhis chances were worth", (0, last_row), (-8, 0), textcoords="offset points", ha="right",
             va="center", fontsize=10, color=style.NOTE)
-ax.set_yticks(named.index, [f"{r.web_name}  {r.season[2:]}" for r in named.itertuples()], fontsize=11.5)
-ax.set_ylim(-0.8, last_row + 1.3)
+ax.set_yticks([*named.index, average], [*(f"{r.web_name}  {r.season[2:]}" for r in named.itertuples()), "Average"], fontsize=11.5)
+ax.get_yticklabels()[-1].set_fontweight("semibold")
+ax.set_ylim(-0.8, average + 1.6)
 ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}" if v else "0")
 ax.grid(axis="x")
 ax.spines[["left", "bottom"]].set_visible(False)
