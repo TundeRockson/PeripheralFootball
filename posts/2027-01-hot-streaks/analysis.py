@@ -234,34 +234,31 @@ for r in group[group.over2 >= HOT].itertuples():
     by = (t.groupby("season").goals.sum() - t.groupby("season").expected_goals.sum()).round(1)
     print(f"{r.web_name}: {t.goals.sum()} goals, {t.expected_goals.sum():.1f} xG; above xG by season {by.to_dict()}")
 
-print("\nIS SEMENYO DIFFERENT? Midfielders and forwards, every gameweek with xG")
-attackers = with_xg[with_xg.position_id.isin([3, 4])]
-by_season = attackers[attackers.minutes > 0].groupby(["player_code", "season"]).agg(
-    name=("web_name", "last"), goals=("goals", "sum"), xg=("expected_goals", "sum"), minutes=("minutes", "sum")).reset_index()
+# Complete seasons only. 2022-23 has xG from gameweek 16 and this season isn't finished, so neither counts as a season here.
+print(f"\nIS SEMENYO DIFFERENT? Midfielders and forwards, {SEASONS[0]} to {SEASONS[-1]}")
+by_season = past[past.minutes > 0].groupby(["player_code", "season"]).agg(
+    name=("web_name", "last"), goals=("goals", "sum"), xg=("expected_goals", "sum")).reset_index()
 by_season["above"] = by_season.goals > by_season.xg
 career = by_season.groupby("player_code").agg(name=("name", "last"), seasons=("season", "size"), above=("above", "sum"),
                                               goals=("goals", "sum"), xg=("xg", "sum"))
 career["over"], career["ratio"] = career.goals - career.xg, career.goals / career.xg
 big = career[career.xg >= 15]
 him = big[big.name == "Semenyo"].iloc[0]
-print(f"{len(big)} players with 15+ xG, {big.goals.sum()} goals from {big.xg.sum():.1f}. Most goals above xG:")
-print(big.sort_values("over", ascending=False).head(8).round(2).to_string(index=False))
-regulars = big[big.seasons == 5]
-print(f"{len(regulars)} of them played in all five seasons. Above xG in all five:",
-      ", ".join(regulars[regulars.above == 5].name))
-print(by_season[by_season.player_code.isin(regulars[regulars.above == 5].index)].sort_values(["name", "season"]).round(2).to_string(index=False))
+regulars = big[big.seasons == len(SEASONS)]
+always = regulars[regulars.above == len(SEASONS)]
+print(f"{len(big)} players with 15+ xG, {len(regulars)} of them played in all {len(SEASONS)} seasons. "
+      f"{len(always)} beat their xG in every one:")
+print(always.sort_values("over", ascending=False).round(2).to_string(index=False))
 skill_rng = np.random.default_rng(2027)  # its own numbers, so the checks below don't move
-five = by_season[by_season.player_code.isin(regulars.index)]
+each = by_season[by_season.player_code.isin(regulars.index)]
 for chance in (0.1, 0.2, 0.3):  # luck only: every player finishes exactly as well as his chances suggest
     shots = np.floor(big.xg.to_numpy() / chance + skill_rng.random((20000, len(big)))).astype(int)
-    lucky = skill_rng.binomial(shots, chance)
-    alone = (lucky[:, list(big.name).index("Semenyo")] >= him.goals).mean()
-    anyone = (lucky - big.xg.to_numpy() >= him.over).any(axis=1).mean()
-    shots = np.floor(five.xg.to_numpy() / chance + skill_rng.random((20000, len(five)))).astype(int)
-    above = pd.DataFrame((skill_rng.binomial(shots, chance) > five.xg.to_numpy()).T).groupby(five.player_code.to_numpy()).sum()
-    print(f"chances worth {chance}, luck alone: Semenyo scores {him.goals}+ {alone:.1%} of the time, someone gets this far above "
-          f"{anyone:.0%} of the time, {(above == 5).sum().mean():.1f} players above in all five, "
-          f"three or more {((above == 5).sum() >= 3).mean():.0%} of the time")
+    anyone = (skill_rng.binomial(shots, chance) - big.xg.to_numpy() >= him.over).any(axis=1).mean()
+    shots = np.floor(each.xg.to_numpy() / chance + skill_rng.random((20000, len(each)))).astype(int)
+    above = pd.DataFrame((skill_rng.binomial(shots, chance) > each.xg.to_numpy()).T).groupby(each.player_code.to_numpy()).sum()
+    count = (above == len(SEASONS)).sum()
+    print(f"chances worth {chance}, luck alone: someone gets as far above his xG as Semenyo {anyone:.0%} of the time, "
+          f"{count.mean():.1f} players above every season, {len(always)} or more {(count >= len(always)).mean():.0%} of the time")
 
 print("\nSIMPLE BASELINE: forecasting a hot starter's second-half goals")
 for label, col in [("repeat his goals per 90", "goals90_1"), ("repeat his xG per 90", "xg90_1")]:

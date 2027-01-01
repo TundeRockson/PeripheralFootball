@@ -50,9 +50,10 @@ This is weaker than the main finding. Every check is in [`data/scorers_checks.cs
   35.4 in gameweeks 16 to 19.
 - The four who kept it up, over every gameweek with xG (gameweek 16 of 2022-23 to gameweek 18 of 2026-27). Salah scored 67 from
   68.6 xG, Wood 39 from 33.3, Iwobi 20 from 15.1 and Semenyo 39 from 27.2. Only Semenyo was above his xG in every season.
-- Semenyo isn't alone. Of the 38 midfielders and forwards with 15+ xG who played in all five of those seasons, Cunha (42 from
-  29.3 xG), Semenyo (39 from 27.2) and Barnes (39 from 29.0) were above their xG in every one. Luck alone would give about one
-  such player. Luck alone would also put someone as far above his xG as Semenyo about half the time (44% to 69%, 74 players).
+- Semenyo isn't alone. Of the 42 midfielders and forwards with 15+ xG who played in all three full seasons, nine beat their xG
+  in every one: Watkins, Isak, Bowen, Cunha, Semenyo, Foden, Trossard, Richarlison and Barnes. Luck alone would give about five,
+  and nine or more 4% to 5% of the time. Luck alone would also put someone as far above his xG as Semenyo (36 goals from 25.3)
+  about half the time (42% to 65%, 50 players). 2022-23 is left out because its xG starts at gameweek 16.
 - Semenyo moved from Bournemouth to Manchester City in January 2026. In the matches he played, Bournemouth made 1.46 xG a match
   and he had 23% of it. City made 1.85 and he had 14%.
 
