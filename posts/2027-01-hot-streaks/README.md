@@ -20,6 +20,10 @@ FPL gameweek data from [fpl-pipeline](https://github.com/TundeRockson/fpl-pipeli
 The seasons are 2023-24, 2024-25 and 2025-26. The sample is midfielders and forwards with 900+ minutes in gameweeks 1 to
 19, which gives 323 player seasons. The second half counts for everyone, however little they played.
 
+Minutes, goals and xG match the archive's `merged_gw.csv` files for all three seasons (commit
+[`7ca01d3`](https://github.com/vaastav/Fantasy-Premier-League/tree/7ca01d3821a68ced454cd1f2195be40ed697629b/data)), apart
+from the double counting noted below.
+
 ## Run it
 
 ```
@@ -35,16 +39,17 @@ half. Ranges are 95% ranges from resampling. The fair comparison is with the pla
 
 | Check | Result | Verdict |
 | --- | --- | --- |
-| Sample | Hot starters averaged +0.11 extra goals (-0.35 to 0.57), against +3.00 before halfway. With 600+ minutes it is +0.27, and with 1,200+ it is +0.42. Both ranges include zero. | Holds |
+| Sample | Hot starters averaged +0.11 extra goals (-0.35 to 0.57), against +3.00 before halfway. With 600+ minutes it is +0.21, and with 1,200+ it is +0.42. Both ranges include zero. | Holds |
 | How hot counts as hot | Setting the bar at 1, 1.5 or 3 goals gives +0.09, +0.08 and +0.12. | Holds |
 | Each season alone | -0.42, +0.61 and +0.11, with 11 or 12 hot starters each. No season is clear of zero. | Holds, but each season is small |
-| Where the season is cut | Cutting at gameweek 17, 18, 20, 22 or 25 makes no clear difference. Cutting at 13 or 15 leaves +0.79 and +0.65, ahead of the other players by 0.61 (-0.11 to 1.35) and 0.55 (0.00 to 1.09). | **Weakest point** |
-| Survivors | 11 of the 34 played under 900 minutes after halfway. They are included, and averaged -0.32. Leaving them out gives +0.32 (-0.31 to 0.95). | Holds |
+| Where the season is cut | Cutting at gameweek 17, 18, 20, 22 or 25 makes no clear difference. Cutting at 13 or 15 leaves +0.79 and +0.65, ahead of the other players by 0.61 (-0.11 to 1.35) and 0.55 (0.01 to 1.09). | **Weakest point** |
+| Survivors | 11 of the 34 played under 900 minutes after halfway. They are included, and averaged -0.32. Leaving them out gives +0.32 (-0.31 to 0.94). | Holds |
 | Penalties | The data doesn't mark them. A penalty is worth [0.79 xG](https://aws.fbref.com/en/expected-goals-model-explained), so dropping every gameweek of 0.75 xG or more drops them all, along with other matches full of chances. Hot starters are then +0.49, against +0.17 for the others, a gap of 0.32 (-0.12 to 0.75). The carry-over from half to half is 0.02. | Holds, less firmly |
 | Game state | Not testable here, because the data is per gameweek. Goals are compared with the player's own chances, so shooting more when behind doesn't create extra goals by itself. | Open |
 | Regression | This is the finding. Cold starters show the mirror image: 49 goals from 101.1 xG, then 75 from 75.7. | Is the story |
 | Simple baseline | To forecast the 34 players' second-half goals, repeating their scoring rate says 215 and repeating their xG rate says 128. They scored 126. | xG wins |
 | Missing data that looks like zero | Every gameweek used has xG. The lowest total is 14.0. | Clear |
+| Double counting | The archive's 2025-26 file lists Kroupi Jr twice in gameweeks 1 to 9 and Gannon-Doak twice in gameweek 1, and the release adds both copies. The script halves those rows. Neither player is among the 323. | Fixed |
 | Already written | The general idea, yes. See below. | Adds the same-season test |
 
 Across the 221 player seasons with 900+ minutes in both halves, extra goals have a correlation of -0.01 from one half to the

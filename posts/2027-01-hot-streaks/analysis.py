@@ -85,6 +85,13 @@ def check(name, t, minutes=MINUTES, over=HOT):
 
 
 raw = sources.player_gameweeks(TAG)
+# The archive lists two players twice in some early 2025-26 gameweeks, so the release counts those
+# matches double. Real double gameweeks involve whole teams, so a lone player with two is the error.
+twice = raw.fixtures == 2
+lone = twice & (twice.groupby([raw.season, raw.gameweek]).transform("sum") < 10) & raw.season.isin(SEASONS)
+for c in ("minutes", "goals", "expected_goals"):
+    raw[c] = raw[c].astype(float).mask(lone, raw[c] / 2).astype(raw[c].dtype)
+print("double-counted rows halved:", raw[lone].groupby("web_name").size().to_dict())
 everyone = raw[raw.season.isin(SEASONS + [NOW])]
 past = everyone[everyone.season.isin(SEASONS) & everyone.position_id.isin([3, 4])]
 now = everyone[(everyone.season == NOW) & everyone.position_id.isin([3, 4])]
